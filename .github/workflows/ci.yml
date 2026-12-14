@@ -1,8 +1,12 @@
 name: CI
 on: [push, pull_request]
+
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: ubuntu-latest
     env:
       QUOTATION_RABBIT_CONTAINER: quotation-ci-${{ github.run_id }}-${{ github.run_attempt }}
       QUOTATION_RABBIT_VOLUME: quotation-ci-data-${{ github.run_id }}-${{ github.run_attempt }}
@@ -11,7 +15,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Start RabbitMQ
-        shell: powershell
+        shell: pwsh
         run: |
           docker volume create $env:QUOTATION_RABBIT_VOLUME
           if ($LASTEXITCODE -ne 0) { throw "Could not create RabbitMQ volume." }
@@ -46,7 +50,7 @@ jobs:
         run: mvn -B clean verify
       - name: Remove RabbitMQ
         if: always()
-        shell: powershell
+        shell: pwsh
         run: |
           $container = docker ps -aq --filter "name=^/$env:QUOTATION_RABBIT_CONTAINER$"
           if ($container) {
