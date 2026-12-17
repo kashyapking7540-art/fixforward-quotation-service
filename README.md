@@ -23,7 +23,7 @@ Customer quotation list/detail/analysis/acceptance operations are scoped to the 
 Copy \`.env.example\` to \`.env\` for local Docker Compose. Configure the same Base64 \`JWT_SECRET\` used by Identity/K4 for HS256 customer/provider tokens. Configure the dedicated \`QUOTATION_OAUTH2_CLIENT_ID\` and \`QUOTATION_OAUTH2_CLIENT_SECRET\` registered by Identity Service with \`matching.read\`; do not reuse Matching Service credentials. Set Identity JWKS/token URLs and the Repair Request, Matching and Provider service URLs for the local network.
 
 
-## K5.12 — accepted quotation to Booking/Job
+## K5.13 — integrate accepted quotation with Booking/Job
 
 When a customer accepts a submitted quotation, Quotation Service commits the quotation status change and a `QuotationAccepted.v1` outbox record in the same database transaction. The event is published to the durable `fixforward.events` topic exchange with routing key `quotation.accepted.v1`. The outbox relay uses persistent messages, correlated publisher confirms and mandatory routing. Failed or unroutable events remain pending for retry.
 
@@ -36,3 +36,5 @@ Booking Service obtains an Identity Service client-credentials token using the d
 The endpoint is protected by the RS256 machine-token validator, issuer/audience checks and the `SCOPE_quotation.accepted.read` authority. It returns canonical customer, provider, repair request and quotation identifiers only while the quotation is `ACCEPTED`.
 
 Only one quotation may be accepted for a repair request. A second acceptance attempt returns HTTP `409 Conflict`; it cannot replace an already accepted quotation after a booking event may have been emitted. The Booking Service consumes the event idempotently and creates the Booking, RepairJob and initial status-history record in one transaction.
+
+See the [K5.13 Booking integration contract](docs/K5.13-BOOKING-INTEGRATION.md) for the event schema, authoritative snapshot, reliability, and required service credentials.

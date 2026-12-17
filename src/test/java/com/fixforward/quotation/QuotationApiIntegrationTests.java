@@ -82,7 +82,20 @@ class QuotationApiIntegrationTests {
         mvc.perform(get("/api/v1/quotations/" + secondId).with(customer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"));
+        var acceptedOutboxEvent = outboxRepository.findAll().stream()
+                .filter(event -> event.getAggregateId().equals(UUID.fromString(firstId)))
+                .findFirst()
+                .orElseThrow();
+        JsonNode acceptedEvent = objectMapper.readTree(acceptedOutboxEvent.getPayload());
         org.junit.jupiter.api.Assertions.assertEquals(1, outboxRepository.countByAggregateId(UUID.fromString(firstId)));
+        org.junit.jupiter.api.Assertions.assertEquals(acceptedOutboxEvent.getEventId().toString(),
+                acceptedEvent.get("eventId").asText());
+        org.junit.jupiter.api.Assertions.assertEquals("QuotationAccepted", acceptedEvent.get("eventType").asText());
+        org.junit.jupiter.api.Assertions.assertEquals(1, acceptedEvent.get("schemaVersion").intValue());
+        org.junit.jupiter.api.Assertions.assertEquals(firstId, acceptedEvent.get("quotationId").asText());
+        org.junit.jupiter.api.Assertions.assertEquals(repairId, acceptedEvent.get("repairRequestId").asText());
+        org.junit.jupiter.api.Assertions.assertFalse(acceptedEvent.has("customerId"));
+        org.junit.jupiter.api.Assertions.assertFalse(acceptedEvent.has("providerId"));
     }
 
     @Test
